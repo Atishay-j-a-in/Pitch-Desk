@@ -3,8 +3,8 @@ import OpenAI from "openai";
 import { uploadImage } from "./imagekit";
 
 const IMAGE_MODEL = "@cf/black-forest-labs/flux-2-klein-4b";
-const IMAGE_WIDTH = 1024;
-const IMAGE_HEIGHT = 1024;
+const TITLE_SLIDE_IMAGE_SIZE = 1024;
+const CONTENT_SLIDE_IMAGE_SIZE = 512;
 
 let openai: OpenAI | null = null;
 
@@ -22,10 +22,15 @@ export function getOpenAIClient(): OpenAI {
   return openai;
 }
 
-export async function generateImage(prompt: string): Promise<File> {
-  const normalizedPrompt = prompt.trim();
-  if (normalizedPrompt.length === 0 || normalizedPrompt.length > 2048) {
-    throw new Error("Enter a prompt from 1 to 2048 characters.");
+export async function generateImage(
+  prompt: string,
+  isTitleSlide: boolean,
+): Promise<File> {
+  const normalizedPrompt = prompt?.trim() || "";
+
+
+  if ( normalizedPrompt.length > 2048) {
+    throw new Error("Enter a prompt up to 2048 characters.");
   }
 
   const accountId = process.env.CLOUDFLARE_ACC_ID;
@@ -36,10 +41,13 @@ export async function generateImage(prompt: string): Promise<File> {
     );
   }
 
+  const imageSize = isTitleSlide
+    ? TITLE_SLIDE_IMAGE_SIZE
+    : CONTENT_SLIDE_IMAGE_SIZE;
   const formData = new FormData();
   formData.set("prompt", normalizedPrompt);
-  formData.set("width", String(IMAGE_WIDTH));
-  formData.set("height", String(IMAGE_HEIGHT));
+  formData.set("width", String(imageSize));
+  formData.set("height", String(imageSize));
 
   let cloudflareResponse: Response;
   try {
@@ -100,8 +108,12 @@ export async function generateImage(prompt: string): Promise<File> {
   });
 }
 
-export async function generateAndUploadImage(prompt: string): Promise<string> {
-  const image = await generateImage(prompt);
+export async function generateAndUploadImage(
+  prompt: string,
+  isTitleSlide: boolean,
+): Promise<string> {
+
+  const image = await generateImage(prompt, isTitleSlide);
   return uploadImage(image);
 }
 

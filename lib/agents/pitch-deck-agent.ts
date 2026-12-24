@@ -34,7 +34,7 @@ Output:
   "deckTitle": "Remote Team Collaboration Platform",
   slides: [
     {
-        "title": "Title Slide",
+        "title": "Remote Team Collaboration Platform",
         "content": [
             "Say goodbye to the chaos of multiple communication tools.",
             "Experience the future of remote work with our all-in-one solution."
