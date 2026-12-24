@@ -1,6 +1,7 @@
 import { Agent, OpenAIChatCompletionsModel, run , type InputGuardrail , type OutputGuardrail } from "@openai/agents";
 import z from "zod";
 import { getOpenAIClient } from "../openai";
+import { PitchDeckSchema } from "../schemas/pitch-deck";
 
 
 function getInputGuardrails( input : string | unknown[]) : string {
@@ -44,12 +45,12 @@ const qualityCheckerAgent = new Agent({
     outputType: QualityCheckSchema,
 });
 
-export const pitchDeckQualityGuardrail:OutputGuardrail = {
+export const pitchDeckQualityGuardrail: OutputGuardrail<typeof PitchDeckSchema> = {
     name: "pitchDeckQualityGuardrail",
     execute: async ({agentOutput}) => {
         const deskJson = JSON.stringify(agentOutput);
         const checkResult = await run(qualityCheckerAgent, deskJson);
-        const check = QualityCheckSchema.parse(checkResult);
+        const check = QualityCheckSchema.parse(checkResult.finalOutput);
         const isValid = check.isValid;
 
         return {

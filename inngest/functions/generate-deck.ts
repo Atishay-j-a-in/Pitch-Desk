@@ -8,6 +8,13 @@ export const generateDeck = inngest.createFunction(
     {
         id: "generate-deck",
         triggers: [{event: "deck/generate"}],
+        onFailure: async ({ event, error }) => {
+            const { deckId } = event.data.event.data;
+            await prisma.deck.update({
+                where: { id: deckId },
+                data: { status: "FAILED", error: error.message }
+            });
+        },
     },
     async ({ event, step }) => {
         // Function implementation
@@ -61,26 +68,25 @@ export const generateDeck = inngest.createFunction(
                         }
                     });
                 })
-                
-                await step.run("mark-complete", async () => {
-                    await prisma.deck.update({
-                        where: { id: deckId },
-                        data: { status: "COMPLETE" }
-                    });
-                });
-                return { deckId, slideCount: pitchDeck.slides.length };
             }
+            await step.run("mark-complete", async () => {
+                await prisma.deck.update({
+                    where: { id: deckId },
+                    data: { status: "COMPLETE" }
+                });
+            });
+            return { deckId, slideCount: pitchDeck.slides.length };
         } catch (error) {
             const message = error instanceof PitchDeckGenerationError ? error.message :
                             error instanceof Error ? error.message : "An unknown error occurred.";
 
-            await step.run("mark-error", async () => {
-                await prisma.deck.update({
-                    where: { id: deckId },
-                    data: { status: "FAILED", errorMessage: message }
-                });
-            });
             if( error instanceof PitchDeckGenerationError || error instanceof NonRetriableError) {
+                await step.run("mark-error", async () => {
+                    await prisma.deck.update({
+                        where: { id: deckId },
+                        data: { status: "FAILED", error: message }
+                    });
+                });
                 throw new NonRetriableError(message);
             }
 

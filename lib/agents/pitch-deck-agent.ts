@@ -1,8 +1,7 @@
-import { Agent , OpenAIChatCompletionsModel , setTracingDisabled , } from "@openai/agents";
+import { Agent, OpenAIChatCompletionsModel } from "@openai/agents";
 import { PitchDeckSchema  } from "../schemas/pitch-deck";
 import { getOpenAIClient } from "../openai";
 import { pitchDeckQualityGuardrail, validProjectIdeaGuardrail } from "./guardrails";
-import { ZodSchema } from "zod/v3";
 
 
 const modelId = 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free';
@@ -106,7 +105,7 @@ export const pitchDeckAgent = new Agent({
   name: "Pitch Deck Generator",
   instructions: PTICH_DECK_INSTRUCTION,
   model: new OpenAIChatCompletionsModel( getOpenAIClient(), modelId ),
-  outputType: PitchDeckSchema as any,
+  outputType: PitchDeckSchema,
 
   inputGuardrails: [ validProjectIdeaGuardrail ],
   outputGuardrails: [ pitchDeckQualityGuardrail ],
